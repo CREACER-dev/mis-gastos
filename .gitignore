@@ -1,0 +1,20 @@
+# dependencias y estado local
+node_modules/
+.wrangler/
+
+# secretos. Con comodines a propósito: antes solo estaba el nombre exacto
+# ".dev.vars", así que un ".env" o un ".dev.vars.produccion" futuro se habría
+# subido sin que nadie se diera cuenta.
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.pem
+*.key
+
+# datos financieros personales: NUNCA subir a un repositorio
+migracion/volcado_local.sql
+migracion/respaldo_*.sql
+
+# capturas de pantalla de las pruebas (se regeneran al correr los smoke)
+migracion/*.png

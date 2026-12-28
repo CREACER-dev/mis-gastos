@@ -1,0 +1,1405 @@
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --baseline: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --serie-1: #2a78d6;   /* ingresos */
+  --serie-2: #008300;   /* gastos */
+  --delta-buena: #006300;
+  --delta-mala: #d03b3b;
+  --acento: #2a78d6;
+  --cat-ingreso: #2a78d6;
+  --cat-moto: #008300;
+  --cat-otros: #e87ba4;
+  --festivo: #4a3aa7;
+}
+/* Tema oscuro. Lo activa js/tema.js poniendo data-theme="dark" en <html>:
+   al abrir usa tu preferencia guardada o, si nunca elegiste, la del sistema. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --ink: #ffffff;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --baseline: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --serie-1: #3987e5;
+  --serie-2: #008300;
+  --delta-buena: #0ca30c;
+  --delta-mala: #d03b3b;
+  --acento: #3987e5;
+  --cat-ingreso: #3987e5;
+  --cat-moto: #008300;
+  --cat-otros: #d55181;
+  --festivo: #9085e9;
+}
+
+* { box-sizing: border-box; }
+
+/* Respeta a quien prefiere menos movimiento (accesibilidad) */
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- avisos (toasts) ---------- */
+#toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 200;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 24px));
+  pointer-events: none;
+}
+.toast {
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.toast.visible { opacity: 1; transform: translateY(0); }
+.toast::before { font-size: 15px; }
+.toast-ok::before { content: "✅"; }
+.toast-error { background: var(--delta-mala); color: #fff; }
+.toast-error::before { content: "⚠️"; }
+.toast-info::before { content: "ℹ️"; }
+
+/* ---------- diálogo de confirmación ---------- */
+#dlg-confirmar { max-width: min(400px, 92vw); }
+#confirmar-msg { margin: 0 0 18px; font-size: 15px; line-height: 1.5; }
+/* apagado un instante al abrir (ver `retardo` en confirmar(), js/core.js) */
+#confirmar-si { transition: opacity 0.15s; }
+#confirmar-si:disabled { opacity: 0.45; cursor: default; }
+.btn-peligro-solido { background: var(--delta-mala) !important; border-color: transparent !important; color: #fff !important; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ---------- barra superior ---------- */
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-wrap: wrap;
+}
+header h1 { font-size: 17px; margin: 0; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button {
+  border: none;
+  background: none;
+  color: var(--ink-2);
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+nav button:hover { background: var(--page); }
+nav button.activa { background: var(--acento); color: #fff; }
+#btn-tema { margin-left: auto; line-height: 1; }
+
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 60px; }
+.vista { display: none; }
+.vista.activa { display: block; }
+
+/* ---------- controles ---------- */
+.filtros {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+select, input, button.primario, button.secundario {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--baseline);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+button.primario {
+  background: var(--acento);
+  color: #fff;
+  border-color: transparent;
+  cursor: pointer;
+}
+button.secundario { cursor: pointer; }
+input[type="search"] { min-width: 180px; }
+
+/* ---------- tarjetas de resumen ---------- */
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.tarjeta {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.tarjeta .etiqueta { color: var(--muted); font-size: 12.5px; margin-bottom: 6px; }
+.tarjeta .valor { font-size: 22px; font-weight: 650; }
+.tarjeta .detalle { color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+.positivo { color: var(--delta-buena); }
+.negativo { color: var(--delta-mala); }
+
+/* ---------- gráficas ---------- */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.panel h2 { font-size: 15px; margin: 0 0 4px; }
+.panel .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
+.leyenda { display: flex; gap: 16px; margin-bottom: 8px; }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12.5px; }
+.leyenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+svg.grafica { width: 100%; height: auto; display: block; }
+svg.grafica text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+#tooltip {
+  position: fixed;
+  pointer-events: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  z-index: 50;
+  display: none;
+  max-width: 260px;
+}
+#tooltip .t-titulo { font-weight: 650; margin-bottom: 4px; }
+#tooltip .t-fila { display: flex; justify-content: space-between; gap: 14px; color: var(--ink-2); }
+#tooltip .t-fila b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* ---------- tablas ---------- */
+.contenedor-tabla { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--grid); }
+th { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover { background: color-mix(in srgb, var(--acento) 6%, transparent); }
+tfoot td { font-weight: 650; border-top: 2px solid var(--baseline); border-bottom: none; }
+td .nota-icono { cursor: help; color: var(--muted); }
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--ink-2);
+}
+.chip.ok { color: var(--delta-buena); }
+.chip.pdt { color: var(--delta-mala); }
+.chip.auto { color: var(--acento); cursor: help; }
+/* Chip que además es botón: el de estado en Movimientos (un clic lo cambia entre
+   PDT y OK, previa confirmación). El borde de su color lo distingue del chip que
+   es solo etiqueta, como el de Deudas. */
+.chip-accion {
+  font-family: inherit;
+  line-height: inherit;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+/* zona de toque algo mayor que el dibujo, sin salirse de su fila */
+.chip-accion::after { content: ""; position: absolute; inset: -6px -2px; }
+.chip-accion:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
+/* solo con ratón: en pantallas táctiles el realce se quedaría pegado tras tocar */
+@media (hover: hover) {
+  .chip-accion:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+}
+tr.fila-auto td { background: color-mix(in srgb, var(--acento) 4%, transparent); }
+td .acciones { display: flex; gap: 4px; }
+td .acciones button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+td .acciones button:hover { background: var(--page); color: var(--ink); }
+
+/* ---------- diálogos ---------- */
+dialog {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 20px;
+  min-width: min(400px, 92vw);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+dialog h3 { margin: 0 0 14px; font-size: 16px; }
+dialog form { display: grid; gap: 10px; }
+dialog label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+dialog .fila-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+dialog .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+/* ---------- login ---------- */
+#login {
+  position: fixed;
+  inset: 0;
+  background: var(--page);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+#login.visible { display: flex; }
+#login form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  width: min(340px, 90vw);
+  display: grid;
+  gap: 12px;
+}
+#login h1 { font-size: 20px; margin: 0 0 6px; }
+#login p { color: var(--ink-2); margin: 0 0 8px; font-size: 13.5px; }
+.auth-error { color: var(--delta-mala); font-size: 13px; min-height: 18px; margin: 0; }
+.oculto { display: none !important; }
+.auth-cambio { text-align: center; font-size: 13px; margin: 4px 0 0 !important; }
+.auth-cambio a { color: var(--acento); text-decoration: none; font-weight: 600; }
+.auth-cambio a:hover { text-decoration: underline; }
+#btn-usuario { display: inline-flex; align-items: center; gap: 4px; }
+#usuario-actual { font-weight: 600; }
+
+/* mostrar/ocultar contraseña */
+.campo-pass { position: relative; display: flex; }
+.campo-pass input { flex: 1; width: 100%; padding-right: 40px; }
+
+/* ---------- campos de dinero (formateo en vivo con $ y miles) ---------- */
+.campo-dinero { position: relative; display: flex; }
+.campo-dinero input { flex: 1; width: 100%; padding-left: 22px; }
+.campo-dinero .signo-peso {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 14px; pointer-events: none;
+}
+.campo-meta .signo-peso { color: var(--muted); font-size: 15px; }
+.toggle-pass {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 5px;
+  border-radius: 6px;
+}
+.toggle-pass:hover { color: var(--ink); background: var(--page); }
+.toggle-pass svg { display: block; width: 18px; height: 18px; }
+
+/* panel de administración de cuentas */
+#admin-lista { display: grid; gap: 8px; margin: 4px 0 12px; min-width: min(360px, 82vw); }
+.admin-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.admin-fila .admin-nombre { flex: 1; min-width: 0; }
+.admin-fila .admin-nombre small { color: var(--muted); }
+.admin-fila .chip { flex-shrink: 0; }
+.btn-reset {
+  flex-shrink: 0;
+  border: 1px solid var(--baseline);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.btn-reset:hover { border-color: var(--acento); color: var(--acento); }
+.btn-peligro:hover { border-color: var(--delta-mala); color: var(--delta-mala); }
+.admin-fila { flex-wrap: wrap; }
+
+/* catálogo de funcionalidades */
+.modulo-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  max-width: min(430px, 84vw);
+}
+.modulo-info { flex: 1; min-width: 0; }
+.modulo-info p { margin: 3px 0 0; color: var(--ink-2); font-size: 12.5px; }
+.modulo-fila button { flex-shrink: 0; }
+#admin-temporal {
+  background: color-mix(in srgb, var(--acento) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--acento) 40%, var(--border));
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+#admin-temporal .temp-clave {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+#admin-temporal code {
+  flex: 1;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+  user-select: all;
+}
+#admin-temporal .btn-copiar {
+  border: none; background: var(--acento); color: #fff;
+  border-radius: 8px; padding: 8px 12px; cursor: pointer; font: inherit;
+}
+#admin-temporal .temp-ayuda { color: var(--ink-2); font-size: 12.5px; margin: 4px 0 0; }
+
+/* ---------- movimientos: cards por mes + lateral fijo ---------- */
+.mov-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  gap: 18px;
+  align-items: start;
+}
+.mov-principal { min-width: 0; }
+.mov-lateral { position: sticky; top: 64px; }
+
+.mes-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.mes-card-cab {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--grid);
+}
+.mes-card-cab h3 { font-size: 15px; margin: 0; }
+.mes-neto { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.mes-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.mes-cols.una { grid-template-columns: 1fr; }
+.mov-col { min-width: 0; }
+.mov-col-gastos { border-left: 1px solid var(--grid); padding-left: 18px; }
+.mes-cols.una .mov-col-gastos { border-left: none; padding-left: 0; }
+.mov-col h4 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mov-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--grid);
+}
+.mov-item:last-of-type { border-bottom: none; }
+.mov-item .m-concepto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mov-item .m-concepto-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-desglose {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.m-desglose:hover { color: var(--acento); }
+.m-desglose.negativo { color: var(--delta-mala); }
+.mov-item .m-monto { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mov-item .m-estado { flex-shrink: 0; min-width: 44px; display: flex; justify-content: flex-end; align-items: center; }
+.m-acciones button { position: relative; }
+.mini-badge {
+  position: absolute;
+  top: -3px;
+  right: -1px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 999px;
+  padding: 1px 3px;
+  min-width: 12px;
+  text-align: center;
+}
+.mov-item.fila-auto { background: color-mix(in srgb, var(--acento) 4%, transparent); border-radius: 6px; }
+.mov-item .m-acciones { display: flex; gap: 2px; flex-shrink: 0; }
+.mov-item .m-acciones button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.mov-item .m-acciones button:hover { background: var(--page); color: var(--ink); }
+.mov-vacio-col { color: var(--muted); font-size: 12.5px; padding: 6px 2px; }
+.mov-col-sub {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 2px solid var(--baseline);
+  display: flex;
+  justify-content: space-between;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.totales-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.totales-panel h3 { font-size: 13.5px; margin: 0 0 8px; color: var(--ink-2); }
+.totales-linea {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--grid);
+}
+.totales-linea:last-child { border-bottom: none; }
+.totales-linea .etiqueta { color: var(--ink-2); font-size: 13px; }
+.totales-linea .valor { font-weight: 650; font-variant-numeric: tabular-nums; }
+.totales-linea.balance {
+  border-bottom: none;
+  border-top: 2px solid var(--baseline);
+  margin-top: 4px;
+  padding-top: 12px;
+}
+.totales-linea.balance .etiqueta { font-weight: 650; color: var(--ink); }
+.totales-linea.balance .valor { font-size: 17px; }
+
+@media (max-width: 820px) {
+  .mov-layout { grid-template-columns: 1fr; }
+  .mov-lateral { position: static; order: -1; }
+}
+@media (max-width: 520px) {
+  .mes-cols { grid-template-columns: 1fr; gap: 10px; }
+  .mov-col-gastos { border-left: none; padding-left: 0; border-top: 1px solid var(--grid); padding-top: 10px; }
+}
+
+/* ---------- altas masivas: repetir en varios meses y copiar un mes ---------- */
+/* Etiqueta con casilla: en línea, no apilada como las demás de los diálogos */
+.casilla { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.casilla input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+.lote-caja { display: grid; gap: 8px; }
+.lote-rango {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--baseline);
+  border-radius: 10px;
+}
+/* width:0 + min-width:100%: el texto se ajusta al ancho del diálogo en vez de
+   ensancharlo cuando el resumen sale largo */
+.lote-resumen, .lote-nota { margin: 0; width: 0; min-width: 100%; line-height: 1.45; }
+.lote-resumen { min-height: 1.45em; font-size: 13px; color: var(--ink); }
+.lote-resumen.error { color: var(--delta-mala); }
+.lote-nota { font-size: 12px; color: var(--muted); }
+/* el botón de aceptar se apaga mientras el resumen no está al día */
+#form-mov button.primario:disabled, #copiar-guardar:disabled { opacity: 0.45; cursor: default; }
+
+/* El diálogo de copiar es alto. La lista es lo único que se encoge (y se
+   desplaza por dentro), para que el resumen y los botones se vean siempre,
+   también en el teléfono. Van con #id porque .detalle-lista, más abajo, fija
+   su propio alto y ancho mínimos. */
+#dlg-copiar[open] { display: flex; flex-direction: column; width: min(460px, 94vw); }
+#form-copiar { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; }
+#form-copiar > * { flex-shrink: 0; }
+#copiar-lista {
+  flex: 0 1 auto;
+  min-height: 84px;
+  max-height: 40vh;
+  min-width: 0;
+  margin: 0;
+  gap: 1px;
+  /* el borde deja ver que es una caja que se desplaza cuando no cabe todo */
+  padding: 4px 6px;
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+}
+.copiar-barra { display: flex; align-items: center; gap: 12px; font-size: 12.5px; color: var(--muted); }
+.copiar-barra span { margin-right: auto; }
+button.enlace {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--acento);
+  cursor: pointer;
+}
+button.enlace:hover { text-decoration: underline; }
+.copiar-grupo {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.copiar-grupo:first-child { margin-top: 0; }
+.copiar-fila { padding: 5px 4px; border-radius: 6px; font-size: 13.5px; color: var(--ink); }
+.copiar-fila:hover { background: var(--page); }
+.copiar-concepto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.copiar-monto { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+
+/* ---------- modo «Seleccionar»: varios movimientos a la vez ---------- */
+/* La casilla de cada fila y el atajo de cada mes solo existen en este modo */
+.m-sel, .m-sel-mes { display: none; }
+.modo-seleccion .m-sel {
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--acento);
+  cursor: pointer;
+}
+.modo-seleccion .m-sel-mes { display: inline; margin: 0 auto 0 4px; }
+.modo-seleccion .m-sel-mes:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+/* En este modo la fila entera sirve para marcar: no edita, ni borra, ni cambia
+   el estado (el chip deja pasar el clic a la fila) */
+.modo-seleccion .mov-item[data-id] { cursor: pointer; border-radius: 6px; }
+.modo-seleccion .m-acciones { display: none; }
+.modo-seleccion .chip-accion { pointer-events: none; }
+.mov-item.seleccionada { background: color-mix(in srgb, var(--acento) 10%, transparent); }
+/* hueco al final para que la barra fija no tape las últimas filas: lo que mida
+   la barra, que js/seleccion.js publica en --alto-barra-sel (0 si no se ve) */
+.modo-seleccion { padding-bottom: var(--alto-barra-sel, 150px); }
+
+.sel-barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 18px;
+  padding: 10px max(16px, calc((100vw - 1080px) / 2 + 16px));
+  background: var(--surface);
+  border-top: 1px solid var(--baseline);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
+}
+.sel-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; font-size: 13.5px; }
+#sel-cuenta { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sel-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.sel-acciones button { padding: 6px 10px; font-size: 13.5px; }
+.sel-barra button:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
+.sel-eliminar { color: var(--delta-mala) !important; }
+#lote-guardar:disabled { opacity: 0.45; cursor: default; }
+#dlg-lote { width: min(420px, 94vw); }
+/* los avisos suben lo que mida la barra, para no quedar encima de ella */
+#toasts { bottom: calc(20px + var(--alto-barra-sel, 0px)); }
+
+/* aviso con botón (p. ej. «Deshacer»): el contenedor no atiende clics, él sí */
+.toast-con-accion { pointer-events: auto; }
+.toast-con-accion button {
+  margin-left: 6px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+/* ---------- «Plata por bolsillos»: de dónde sale la plata (js/bolsillos.js) ---------- */
+/* De qué bolsillo salió un gasto pagado: del tamaño del desglose, pero no es enlace */
+.m-origen {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* El bloque bajo el total de ingresos de un mes: recibido, usado y disponible */
+.bolsillo-bloque {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acento) 5%, transparent);
+}
+.bolsillo-bloque-titulo {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.bolsillo-linea { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 13px; }
+.bolsillo-linea span { color: var(--ink-2); }
+.bolsillo-linea b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bolsillo-linea.total { margin-top: 4px; padding: 8px 0 2px; border-top: 2px solid var(--baseline); }
+.bolsillo-linea.total span { color: var(--ink); font-weight: 650; }
+.bolsillo-linea.total b { font-size: 16px; font-weight: 650; }
+.bolsillo-notas { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+
+/* La ventana «¿De dónde salió la plata?» */
+#dlg-pago, #dlg-bolsillo { width: min(440px, 94vw); }
+#pago-msg { margin: 0 0 4px; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.pago-titulo { font-size: 13px; font-weight: 650; color: var(--ink); }
+.pago-opciones { display: grid; gap: 7px; max-height: 42vh; overflow-y: auto; padding: 2px; }
+.pago-opcion {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--baseline);
+  border-radius: 9px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.pago-opcion:disabled { opacity: 0.5; cursor: default; }
+.pago-opcion.elegida {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+  background: color-mix(in srgb, var(--acento) 8%, transparent);
+}
+.pago-nombre { font-size: 14px; }
+.pago-detalle { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pago-estado { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.pago-estado:empty { display: none; }
+dialog label.pago-fecha { display: flex; align-items: center; gap: 8px; }
+.pago-fecha input { font-size: 13px; padding: 5px 8px; }
+#pago-ok:disabled, #arranque-ok:disabled { opacity: 0.45; cursor: default; }
+#dlg-pago .botones { flex-wrap: wrap; }
+
+/* Lo pagado con un bolsillo, y los avisos de por qué algo no se puede */
+.bolsillo-aviso {
+  margin: 0 0 12px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--delta-mala) 35%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--delta-mala) 9%, transparent);
+  font-size: 13px;
+  line-height: 1.45;
+  width: 0;
+  min-width: 100%;
+}
+.bolsillo-pago {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+/* abonos de un gasto en OK: se ven, pero no se tocan */
+.detalle-lista .detalle-fila.fija { cursor: default; }
+.detalle-lista .detalle-fila.fija:hover { border-color: var(--border); }
+
+/* La tarjeta «Disponible» de Mensajería es un botón: abre lo pagado con esa plata */
+.tarjetas .tarjeta-accion { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tarjetas .tarjeta-accion:hover, .tarjetas .tarjeta-accion:focus-visible { border-color: var(--acento); }
+.arqueo-resumen .totales-linea .etiqueta small { color: var(--muted); }
+.arqueo-resumen .totales-linea .etiqueta .enlace { font-size: 12px; }
+
+/* El punto de partida. Como el diálogo de copiar: en un teléfono es alto, así
+   que lo único que se encoge (y se desplaza por dentro) es la lista de lo ya
+   pagado, para que la cuenta y los botones se vean siempre. */
+#dlg-arranque[open] { display: flex; flex-direction: column; width: min(480px, 94vw); }
+#form-arranque { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; }
+#form-arranque > * { flex-shrink: 0; }
+#form-arranque > #arranque-pagado-caja { display: flex; flex-direction: column; gap: 4px; flex: 0 1 auto; min-height: 0; }
+#form-arranque .sub { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+#arranque-cuenta { margin: 0; min-width: 0; }
+#arranque-pagado { flex: 0 1 auto; min-height: 76px; max-height: 30vh; min-width: 0; margin: 0; }
+.arranque-fila { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.arranque-que { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arranque-que b { color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.arranque-fila select { width: 100%; font-size: 13px; padding: 5px 8px; }
+
+/* ---------- paneles inferiores de mensajería: arqueo | meta ---------- */
+.men-paneles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.men-paneles .panel { margin-bottom: 0; }
+@media (max-width: 820px) { .men-paneles { grid-template-columns: 1fr; } }
+
+/* ---------- arqueo (dónde está la plata) ---------- */
+#arqueo-franjas { padding-top: 6px; }
+
+/* ---------- meta del mes ---------- */
+.meta-ajustes {
+  display: grid;
+  gap: 10px;
+  padding-top: 6px;
+  margin-bottom: 16px;
+}
+.campo-meta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--baseline);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.campo-meta:focus-within { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.campo-meta-nombre {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  padding: 0 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.campo-meta-valor {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  text-align: right;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 0;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.campo-meta-valor::-webkit-outer-spin-button,
+.campo-meta-valor::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.campo-meta-valor:focus { outline: none; }
+.campo-factor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.campo-factor select { padding: 5px 8px; font-size: 13px; }
+
+.meta-hoy {
+  background: color-mix(in srgb, var(--acento) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--acento) 35%, var(--border));
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+.meta-hoy .etiqueta { color: var(--ink-2); font-size: 12.5px; margin-bottom: 4px; }
+.meta-hoy .valor { font-size: 26px; font-weight: 700; color: var(--acento); }
+.meta-hoy .detalle { color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+.meta-hoy.cumplida {
+  background: color-mix(in srgb, var(--delta-buena) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--delta-buena) 35%, var(--border));
+}
+.meta-hoy.cumplida .valor { color: var(--delta-buena); }
+/* Día de descanso según el horario elegido: en gris, para que se lea como
+   información y no como una meta pendiente. */
+.meta-hoy.descanso {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.meta-hoy.descanso .valor { color: var(--ink-2); font-size: 20px; }
+
+.meta-dias { display: grid; gap: 8px; margin-bottom: 12px; }
+.meta-dia {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+.meta-dia .tipo { flex: 1; min-width: 0; font-size: 13.5px; }
+.meta-dia .tipo small { color: var(--muted); display: block; font-size: 11.5px; }
+.meta-dia .monto { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meta-nota { color: var(--muted); font-size: 12.5px; margin: 0; }
+.arqueo .franja {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--baseline);
+  border-radius: 10px;
+  padding: 10px 8px 10px 12px;
+  margin-bottom: 14px;
+}
+.arqueo .franja:focus-within { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+/* Es un <input>, pero se ve como la etiqueta montada sobre el borde: sin marco
+   ni fondo propio hasta que se toca. Así se puede renombrar la franja sin que el
+   recuadro se llene de campos con pinta de formulario. */
+.arqueo .franja-nombre {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  max-width: calc(100% - 24px);
+  min-width: 48px;
+  padding: 0 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-family: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: none;
+  border-radius: 5px;
+  cursor: text;
+}
+.arqueo .franja-nombre:hover { color: var(--ink); }
+.arqueo .franja-nombre:focus {
+  outline: none;
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--acento);
+}
+.arqueo .franja-monto {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  text-align: right;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 0;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.arqueo .franja-monto::-webkit-outer-spin-button,
+.arqueo .franja-monto::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.arqueo .franja-monto:focus { outline: none; }
+.arqueo .franja-x {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+.arqueo .franja-x:hover { color: var(--delta-mala); background: color-mix(in srgb, var(--delta-mala) 12%, transparent); }
+#btn-franja-nueva { margin: 4px 0; width: 100%; }
+.arqueo-vacio { color: var(--muted); font-size: 13px; padding: 8px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.arqueo-resumen { margin-top: 8px; border-top: 2px solid var(--baseline); padding-top: 10px; }
+.arqueo-nota { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+.valor-sobra { color: var(--acento); }
+
+/* ---------- calendario de mensajería ---------- */
+.contenedor-cal { overflow-x: auto; padding-bottom: 4px; }
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 760px;
+  margin-bottom: 16px;
+}
+.cal-cab {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-align: center;
+  padding: 2px 0;
+}
+.cal-dia {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 116px;
+  min-width: 0;
+  overflow: hidden;
+}
+.cal-vacio { visibility: hidden; }
+.cal-num { font-weight: 650; font-size: 12.5px; line-height: 1.2; display: flex; align-items: baseline; gap: 4px; }
+.cal-dia.hoy {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+  background: color-mix(in srgb, var(--acento) 7%, var(--surface));
+}
+.cal-dia.hoy .cal-num { color: var(--acento); }
+.hoy-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #fff;
+  background: var(--acento);
+  border-radius: 999px;
+  padding: 1px 6px;
+  line-height: 1.5;
+  align-self: center;
+}
+.cal-dia.festivo {
+  border-color: color-mix(in srgb, var(--festivo) 45%, var(--border));
+  background: color-mix(in srgb, var(--festivo) 5%, var(--surface));
+}
+.cal-dia.festivo .cal-num { color: var(--festivo); }
+.festivo-nombre {
+  flex: 1;
+  min-width: 0;
+  color: var(--festivo);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: help;
+}
+.cal-cat {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-left: 3px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 5%, transparent);
+  border-radius: 6px;
+  padding: 3px 4px;
+  flex: 1;
+}
+.cat-ingreso { --cat: var(--cat-ingreso); }
+.cat-moto { --cat: var(--cat-moto); }
+.cat-otros { --cat: var(--cat-otros); }
+.cat-icono { font-size: 11px; line-height: 18px; }
+.cat-hueco { flex: 1; }
+.cat-total {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 4px 1px 5px;
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cat-total:hover { border-color: var(--cat); }
+.cat-conteo {
+  background: color-mix(in srgb, var(--cat) 15%, transparent);
+  color: var(--cat);
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 0 5px;
+  line-height: 14px;
+}
+.pill-x {
+  border: none;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12.5px;
+  line-height: 1;
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+.pill-x:hover { color: var(--delta-mala); background: color-mix(in srgb, var(--delta-mala) 10%, transparent); }
+.btn-mas {
+  border: none;
+  background: none;
+  color: var(--cat);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 5px;
+  align-self: flex-start;
+}
+.btn-mas:hover { background: color-mix(in srgb, var(--cat) 14%, transparent); }
+.leyenda-cal { margin-bottom: 10px; }
+
+/* detalle del día (listado de registros de una categoría) */
+.detalle-lista {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 14px;
+  max-height: 55vh;
+  overflow-y: auto;
+  min-width: min(340px, 80vw);
+}
+.detalle-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.detalle-fila:hover { border-color: var(--acento); }
+.detalle-monto { font-weight: 650; font-variant-numeric: tabular-nums; }
+.detalle-concepto {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detalle-pie { align-items: center; }
+.detalle-total { margin-right: auto; color: var(--ink-2); font-size: 13px; }
+
+/* presupuesto (ventana de gastos parciales) */
+.presupuesto {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 14px;
+  min-width: min(360px, 80vw);
+}
+.pres-linea {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.pres-linea b { font-variant-numeric: tabular-nums; color: var(--ink); font-size: 14px; }
+.pres-linea.destacada { padding-top: 6px; margin-top: 2px; border-top: 1px solid var(--grid); }
+.pres-linea.destacada span, .pres-linea.destacada b { font-size: 15px; font-weight: 650; }
+.pres-linea.positivo span, .pres-linea.positivo b { color: var(--delta-buena); }
+.pres-linea.negativo span, .pres-linea.negativo b { color: var(--delta-mala); }
+.barra {
+  height: 8px;
+  background: var(--grid);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.barra-fill { height: 100%; background: var(--acento); border-radius: 999px; transition: width 0.25s; }
+.barra-fill.excedido { background: var(--delta-mala); }
+
+.vacio { color: var(--muted); text-align: center; padding: 28px 0; }
+@media (max-width: 640px) {
+  header { padding: 8px 12px; }
+  main { padding: 14px 10px 40px; }
+  .tarjeta .valor { font-size: 18px; }
+}
+
+/* ---------- plan alimenticio ---------- */
+/* Regla dura de toda esta pestaña: nada táctil por debajo de 48px, y los
+   botones que más se tocan a 64px. Se usa en la calle, con una mano y a veces
+   con guante puesto. */
+
+/* La tira de un toque, arriba del Resumen */
+.tira-comida {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: color-mix(in srgb, var(--acento) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--acento) 30%, var(--border));
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+.tira-texto { flex: 1 1 auto; min-width: 0; font-size: 14.5px; }
+.tira-si {
+  flex-shrink: 0;
+  min-width: 92px;
+  height: 52px;
+  border: none;
+  border-radius: 10px;
+  background: var(--acento);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+.tira-otro {
+  flex-shrink: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+/* Selector de sub-vistas */
+.sub-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  min-height: 48px;
+  padding: 8px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.sub-btn.activa { background: var(--acento); color: #fff; border-color: var(--acento); }
+
+/* "Lo mismo de ayer" es de los botones que más se tocan: no puede ser chiquito */
+#comida-ayer { min-height: 48px; width: 100%; margin-top: 10px; }
+
+/* Cabecera del día */
+.comida-cab {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+/* Sin text-transform: capitalize, que pondría mayúscula a CADA palabra
+   ("16 De Agosto"). La primera letra se pone en el JS. */
+.comida-fecha { font-size: 15px; font-weight: 600; }
+.comida-aviso { color: var(--muted); font-size: 12.5px; margin: 4px 0 0; }
+.comida-barra-caja { margin: 10px 0; }
+.comida-barra {
+  height: 14px;
+  background: var(--page);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.comida-barra span { display: block; height: 100%; background: var(--acento); }
+.comida-cifra { font-size: 20px; font-weight: 700; margin-top: 6px; }
+.comida-cifra small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.comida-puntos { display: flex; align-items: center; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+.comida-punto { font-size: 18px; }
+.comida-cifra-suave { color: var(--ink-2); font-size: 14px; }
+
+/* Franjas del día */
+.comida-franja {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+}
+.comida-franja.cerrada {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.comida-franja.cerrada:hover { border-color: var(--acento); }
+.comida-franja.abierta { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.cf-icono { font-size: 18px; flex-shrink: 0; }
+.cf-nombre { font-weight: 600; flex-shrink: 0; }
+.cf-resumen { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.cf-subtotal { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+/* Lo ya anotado */
+.comida-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.comida-chip {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.chip-porcion {
+  border: none;
+  background: var(--page);
+  color: var(--ink);
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  min-height: 48px;
+}
+.chip-porcion small { color: var(--ink-2); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.chip-x {
+  border: none;
+  border-left: 1px solid var(--border);
+  background: var(--page);
+  color: var(--muted);
+  padding: 0 12px;
+  cursor: pointer;
+  font-size: 16px;
+}
+.chip-x:hover { color: var(--delta-mala); }
+
+/* Los botones grandes: el corazón del "un toque" */
+.platos-rejilla { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.plato-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+.plato-btn:hover { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 8%, var(--page)); }
+.pb-nombre { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.pb-kcal { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plato-otro { justify-content: center; align-items: center; color: var(--ink-2); border-style: dashed; }
+
+/* Mis platos */
+.plato-fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.pf-semaforo { flex-shrink: 0; }
+.pf-nombre { flex: 1 1 auto; min-width: 0; font-size: 14.5px; }
+.pf-nombre small { display: block; color: var(--muted); font-size: 12px; }
+.pf-kcal { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-kcal em { font-style: normal; color: var(--muted); font-size: 12px; }
+.comida-nota { color: var(--muted); font-size: 12.5px; margin-top: 14px; line-height: 1.5; }
+
+/* Diálogo de plato nuevo */
+.sugerencias { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 10px; }
+.sug {
+  border: 1px solid var(--border);
+  background: var(--page);
+  color: var(--ink-2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.sug:hover { border-color: var(--acento); color: var(--ink); }
+.semaforo-campo { border: none; padding: 0; margin: 0 0 12px; }
+.semaforo-campo legend { font-size: 13px; color: var(--ink-2); padding: 0 0 6px; }
+.semaforo-campo { display: block; }
+.semaforo-campo label { display: inline-block; margin: 0 6px 0 0; }
+.semaforo-campo input { position: absolute; opacity: 0; pointer-events: none; }
+.semaforo-campo span {
+  display: inline-block;
+  min-height: 48px;
+  line-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.semaforo-campo input:checked + span {
+  border-color: var(--acento);
+  background: color-mix(in srgb, var(--acento) 12%, var(--surface));
+}
+.semaforo-campo input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* Dos columnas hasta pantallas muy angostas: en una sola columna los seis
+   botones obligan a hacer scroll justo cuando hay que tocar rápido. A 380px
+   cada botón queda en ~170px, que sobra para "Arroz con pollo". */
+@media (max-width: 320px) {
+  .platos-rejilla { grid-template-columns: 1fr; }
+}

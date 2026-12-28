@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Mis Gastos</title>
+<link rel="stylesheet" href="styles.css">
+<script src="js/tema.js"></script>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+</head>
+<body>
+
+<div id="login">
+  <form id="form-login" class="auth-form">
+    <h1>💰 Mis Gastos</h1>
+    <p>Inicia sesión con tu usuario.</p>
+    <input type="text" id="login-usuario" placeholder="Usuario" autocomplete="username" required>
+    <input type="password" id="login-pass" placeholder="Contraseña" autocomplete="current-password" required>
+    <p id="login-error" class="auth-error"></p>
+    <button class="primario" type="submit">Entrar</button>
+    <p class="auth-cambio">¿No tienes cuenta? <a href="#" id="ir-registro">Crear una</a></p>
+  </form>
+
+  <form id="form-registro" class="auth-form oculto">
+    <h1>💰 Crear cuenta</h1>
+    <p>Regístrate para llevar tus propias cuentas.</p>
+    <input type="text" id="reg-usuario" placeholder="Usuario (3-20 letras o números)" autocomplete="username">
+    <input type="text" id="reg-nombre" placeholder="Tu nombre (opcional)">
+    <input type="password" id="reg-pass" placeholder="Contraseña (mínimo 6)" autocomplete="new-password">
+    <input type="text" id="reg-clave" placeholder="Clave de invitación">
+    <p id="reg-error" class="auth-error"></p>
+    <button class="primario" type="submit">Crear cuenta</button>
+    <p class="auth-cambio">¿Ya tienes cuenta? <a href="#" id="ir-login">Iniciar sesión</a></p>
+  </form>
+</div>
+
+<header>
+  <h1>💰 Mis Gastos</h1>
+  <nav id="pestanas">
+    <button data-vista="resumen" class="activa">Resumen</button>
+    <button data-vista="deudas">Deudas</button>
+    <button data-vista="movimientos">Movimientos</button>
+    <button data-vista="mensajeria" data-modulo="mensajeria" class="oculto">Mensajería</button>
+      <button data-vista="alimentacion" data-modulo="alimentacion" class="oculto">Comida</button>
+    <button id="btn-modulos" title="Agregar o quitar funcionalidades">➕</button>
+  </nav>
+  <button id="btn-tema" class="secundario" type="button" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar entre tema claro y oscuro">🌙</button>
+  <button id="btn-usuario" class="secundario" title="Cuenta y contraseña"><span id="usuario-actual"></span> ▾</button>
+  <button id="btn-salir" class="secundario">Salir</button>
+</header>
+
+<main>
+  <!-- ==================== RESUMEN ==================== -->
+  <section id="vista-resumen" class="vista activa">
+      <div id="tira-comida" class="tira-comida oculto" data-modulo="alimentacion"></div>
+    <div class="filtros">
+      <label>Año&nbsp;
+        <select id="res-anio"></select>
+      </label>
+    </div>
+    <div class="tarjetas" id="res-tarjetas"></div>
+
+    <div class="panel">
+      <h2>Ingresos y gastos por mes</h2>
+      <p class="sub" id="bar-sub"></p>
+      <div class="leyenda">
+        <span><i style="background:var(--serie-1)"></i>Ingresos</span>
+        <span><i style="background:var(--serie-2)"></i>Gastos</span>
+      </div>
+      <svg id="grafica-barras" class="grafica" viewBox="0 0 720 260" role="img"
+           aria-label="Barras de ingresos y gastos por mes"></svg>
+    </div>
+
+    <div class="panel">
+      <h2>Evolución histórica</h2>
+      <p class="sub">Todos los años registrados, mes a mes</p>
+      <div class="leyenda">
+        <span><i style="background:var(--serie-1)"></i>Ingresos</span>
+        <span><i style="background:var(--serie-2)"></i>Gastos</span>
+      </div>
+      <svg id="grafica-serie" class="grafica" viewBox="0 0 720 240" role="img"
+           aria-label="Línea histórica de ingresos y gastos"></svg>
+    </div>
+
+    <div class="panel oculto" id="panel-mensajeria-resumen" data-modulo="mensajeria">
+      <h2>Mensajería del año</h2>
+      <p class="sub" id="mens-resumen-sub"></p>
+      <div class="contenedor-tabla" style="border:none">
+        <table id="tabla-mens-meses">
+          <thead>
+            <tr><th>Mes</th><th class="num">Ingreso</th><th class="num">Gastos vehículo</th>
+                <th class="num">Otros gastos</th><th class="num">Neto</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MOVIMIENTOS ==================== -->
+  <section id="vista-movimientos" class="vista">
+    <div class="filtros">
+      <select id="mov-anio"></select>
+      <select id="mov-mes"></select>
+      <select id="mov-tipo">
+        <option value="">Ingresos y gastos</option>
+        <option value="ingreso">Solo ingresos</option>
+        <option value="gasto">Solo gastos</option>
+      </select>
+      <input type="search" id="mov-busqueda" placeholder="Buscar concepto o nota…">
+      <button class="primario" id="btn-nuevo-mov">+ Agregar</button>
+      <button class="secundario" id="btn-copiar-mes" title="Llevar los movimientos de un mes a otros meses">Copiar mes…</button>
+      <button class="secundario" id="btn-seleccionar" title="Marcar varios movimientos para editarlos o eliminarlos a la vez">Seleccionar</button>
+    </div>
+    <div class="mov-layout">
+      <div class="mov-principal" id="mov-cards"></div>
+      <aside class="mov-lateral" id="mov-totales"></aside>
+    </div>
+    <div id="sel-barra" class="sel-barra oculto" role="region" aria-label="Acciones sobre los movimientos seleccionados">
+      <div class="sel-info">
+        <span id="sel-cuenta" aria-live="polite"></span>
+        <button type="button" class="enlace" data-sel="mismo">+ el mismo concepto en los demás meses</button>
+      </div>
+      <div class="sel-acciones">
+        <button type="button" class="secundario" data-sel="ok">Marcar OK</button>
+        <button type="button" class="secundario" data-sel="pdt">Marcar PDT</button>
+        <button type="button" class="secundario" data-sel="monto">Cambiar monto</button>
+        <button type="button" class="secundario" data-sel="concepto">Cambiar concepto</button>
+        <button type="button" class="secundario sel-eliminar" data-sel="eliminar">Eliminar</button>
+        <button type="button" class="secundario" id="sel-salir">Salir</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DEUDAS ==================== -->
+  <section id="vista-deudas" class="vista">
+    <div class="filtros">
+      <select id="deu-anio"></select>
+      <button class="primario" id="btn-nueva-deuda">+ Agregar</button>
+    </div>
+    <div class="contenedor-tabla">
+      <table id="tabla-deudas">
+        <thead>
+          <tr><th>Acreedor</th><th class="num">Monto total</th><th class="num">Saldo</th>
+              <th>Estado</th><th></th><th></th></tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== MENSAJERÍA ==================== -->
+  <section id="vista-mensajeria" class="vista">
+    <div class="filtros">
+      <button class="secundario" id="men-prev" title="Mes anterior">‹</button>
+      <select id="men-anio"></select>
+      <select id="men-mes"></select>
+      <button class="secundario" id="men-sig" title="Mes siguiente">›</button>
+    </div>
+    <div class="leyenda leyenda-cal">
+      <span><i style="background:var(--cat-ingreso)"></i>💰 Ingresos</span>
+      <span><i style="background:var(--cat-moto)"></i>🛵 Gastos vehículo</span>
+      <span><i style="background:var(--cat-otros)"></i>🧾 Otros gastos</span>
+      <span><i style="background:var(--festivo)"></i>🎉 Festivo</span>
+    </div>
+    <div class="contenedor-cal">
+      <div id="calendario" class="cal"></div>
+    </div>
+    <div class="tarjetas" id="men-totales"></div>
+    <div class="men-paneles">
+      <div class="panel arqueo">
+        <h2>¿Dónde tengo la plata?</h2>
+        <p class="sub" id="arqueo-sub">Cuánto tienes en cada lugar, comparado con lo trabajado este mes.</p>
+        <div id="arqueo-franjas"></div>
+        <button class="secundario" id="btn-franja-nueva">+ Agregar franja</button>
+        <div id="arqueo-resumen" class="arqueo-resumen"></div>
+      </div>
+      <div class="panel meta">
+        <h2>🎯 Meta del mes</h2>
+        <p class="sub">Cuánto necesitas hacer en mensajería cada día para cerrar el mes en cero.</p>
+        <div class="meta-ajustes">
+          <label class="campo-factor">
+            <span>Salgo a trabajar</span>
+            <select id="meta-modo">
+              <option value="todos">todos los días</option>
+              <option value="semana">solo entre semana</option>
+              <option value="finde">solo fines de semana y festivos</option>
+            </select>
+          </label>
+          <label class="campo-factor" id="campo-meta-factor">
+            <span>Los fines de semana y festivos rindo</span>
+            <select id="meta-factor">
+              <option value="1">igual que entre semana</option>
+              <option value="1.5">1,5 veces más</option>
+              <option value="2">el doble</option>
+              <option value="2.5">2,5 veces más</option>
+              <option value="3">el triple</option>
+            </select>
+          </label>
+          <div class="campo-meta">
+            <span class="campo-meta-nombre">Gasolina por día</span>
+            <span class="signo-peso" aria-hidden="true">$</span>
+            <input class="campo-meta-valor" type="text" inputmode="numeric" data-dinero id="meta-gasolina"
+              aria-label="Gasolina por día">
+          </div>
+        </div>
+        <div id="meta-resultado"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="vista-alimentacion" class="vista">
+    <div class="filtros" id="comida-subvistas">
+      <button class="sub-btn activa" data-sub="hoy">Hoy</button>
+      <button class="sub-btn" data-sub="platos">Mis platos</button>
+    </div>
+
+    <div class="comida-sub" data-sub="hoy">
+      <div id="comida-hoy"></div>
+    </div>
+
+    <div class="comida-sub oculto" data-sub="platos">
+      <div class="panel">
+        <h2>Mis platos</h2>
+        <p class="sub">Lo que más comes aparece de primero. Toca 📍 para dejar un plato
+          siempre visible, o × para quitarlo de la lista (lo que ya anotaste no cambia).</p>
+        <div id="platos-lista"></div>
+        <p class="comida-nota">Esto es una libreta con sumas. La app no sabe de salud, no
+          recomienda cifras y no te dice qué comer: el número lo pones tú, y si no quieres
+          poner ninguno, la app funciona igual.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip"></div>
+<div id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+
+<dialog id="dlg-plato">
+  <form id="form-plato" method="dialog">
+    <h3>¿Qué comiste?</h3>
+    <label>Nombre
+      <input name="nombre" id="plato-nombre" maxlength="60" autocomplete="off" required>
+    </label>
+    <div id="plato-sugerencias" class="sugerencias"></div>
+    <fieldset class="semaforo-campo">
+      <legend>¿Qué tan pesado?</legend>
+      <label><input type="radio" name="peso" value="liviano"><span>🟢 Liviano</span></label>
+      <label><input type="radio" name="peso" value="normal" checked><span>🟡 Normal</span></label>
+      <label><input type="radio" name="peso" value="pesado"><span>🔴 Pesado</span></label>
+    </fieldset>
+    <label>Calorías <small>(opcional — si lo dejas vacío se estima)</small>
+      <input name="kcal" type="text" inputmode="numeric" maxlength="5" autocomplete="off">
+    </label>
+    <label>Normalmente lo como en
+      <select name="franja">
+        <option value="desayuno">Desayuno</option>
+        <option value="almuerzo">Almuerzo</option>
+        <option value="cena">Cena</option>
+        <option value="algo">Algo</option>
+      </select>
+    </label>
+    <p class="error" id="plato-error"></p>
+    <menu>
+      <button value="cancelar" class="secundario">Cancelar</button>
+      <button value="guardar" class="primario">Anotar</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirmar">
+  <p id="confirmar-msg"></p>
+  <div class="botones">
+    <button type="button" class="secundario" id="confirmar-no">Cancelar</button>
+    <button type="button" class="primario" id="confirmar-si">Confirmar</button>
+  </div>
+</dialog>
+
+<!-- ==================== DIÁLOGOS ==================== -->
+<dialog id="dlg-mov">
+  <h3 id="dlg-mov-titulo">Movimiento</h3>
+  <form method="dialog" id="form-mov">
+    <div class="fila-doble">
+      <label>Año <input type="number" name="anio" required min="2020" max="2100"></label>
+      <label>Mes <select name="mes" required></select></label>
+    </div>
+    <div id="mov-repetir" class="lote-caja">
+      <label class="casilla"><input type="checkbox" name="repetir"> Repetir en varios meses</label>
+      <div id="mov-repetir-rango" class="lote-rango oculto">
+        <div class="fila-doble">
+          <label>Hasta el año <input type="number" name="hastaAnio" min="2020" max="2100"></label>
+          <label>Hasta el mes <select name="hastaMes"></select></label>
+        </div>
+        <label class="casilla"><input type="checkbox" name="omitir" checked> Omitir los meses donde ya exista este concepto</label>
+        <p id="mov-repetir-resumen" class="lote-resumen" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="fila-doble">
+      <label>Tipo
+        <select name="tipo"><option value="gasto">Gasto</option><option value="ingreso">Ingreso</option></select>
+      </label>
+      <label>Estado
+        <select name="estado">
+          <option value="PDT">PDT (pendiente)</option>
+          <option value="OK">OK (pagado)</option>
+        </select>
+      </label>
+    </div>
+    <label>Concepto <input name="concepto" required maxlength="120"></label>
+    <label>Monto <input type="text" inputmode="numeric" name="monto" data-dinero required></label>
+    <label>Nota <textarea name="nota" rows="3" style="font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--baseline);border-radius:8px;padding:7px 10px"></textarea></label>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-copiar">
+  <h3>Copiar un mes a otros</h3>
+  <form method="dialog" id="form-copiar">
+    <div class="fila-doble">
+      <label>Copiar de: año <input type="number" name="anio" required min="2020" max="2100"></label>
+      <label>Mes <select name="mes" required></select></label>
+    </div>
+    <div class="copiar-barra">
+      <span id="copiar-cuenta"></span>
+      <button type="button" class="enlace" id="copiar-todos">Marcar todos</button>
+      <button type="button" class="enlace" id="copiar-ninguno">Ninguno</button>
+    </div>
+    <div id="copiar-lista" class="detalle-lista copiar-lista"></div>
+    <div class="fila-doble">
+      <label>A los meses, desde: año <input type="number" name="desdeAnio" required min="2020" max="2100"></label>
+      <label>Mes <select name="desdeMes" required></select></label>
+    </div>
+    <div class="fila-doble">
+      <label>Hasta: año <input type="number" name="hastaAnio" required min="2020" max="2100"></label>
+      <label>Mes <select name="hastaMes" required></select></label>
+    </div>
+    <label class="casilla"><input type="checkbox" name="omitir" checked> Omitir en cada mes los que ya existan</label>
+    <p id="copiar-resumen" class="lote-resumen" aria-live="polite"></p>
+    <p class="lote-nota">Se copian el concepto, el tipo y el monto. Quedan en PDT, sin nota ni desglose.</p>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar" id="copiar-guardar" disabled>Copiar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-lote">
+  <h3 id="dlg-lote-titulo">Cambiar varios</h3>
+  <form method="dialog" id="form-lote">
+    <p id="lote-detalle" class="lote-resumen"></p>
+    <label id="lote-campo-monto">Nuevo monto para todos <input type="text" inputmode="numeric" name="monto" data-dinero></label>
+    <label id="lote-campo-concepto">Nuevo concepto para todos <input name="concepto" maxlength="120"></label>
+    <p id="lote-efecto" class="lote-resumen" aria-live="polite"></p>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar" id="lote-guardar" disabled>Cambiar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- «Plata por bolsillos» (js/bolsillos.js): de qué bolsillo sale la plata de un pago -->
+<dialog id="dlg-pago">
+  <form method="dialog" id="form-pago">
+    <p id="pago-msg"></p>
+    <div class="pago-titulo">¿De dónde salió la plata?</div>
+    <div id="pago-opciones" class="pago-opciones"></div>
+    <p id="pago-estado" class="pago-estado" aria-live="polite"></p>
+    <label id="pago-fecha" class="pago-fecha"><span id="pago-fecha-etiqueta">Pagado el</span>
+      <input type="date" name="fecha"></label>
+    <div class="botones">
+      <button class="secundario" value="cancelar" id="pago-no">Cancelar</button>
+      <button type="button" class="secundario oculto" id="pago-cerrar"></button>
+      <button class="primario" value="guardar" id="pago-ok" disabled>Marcar OK</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Lo que se ha pagado con la plata de un bolsillo -->
+<dialog id="dlg-bolsillo">
+  <h3 id="dlg-bolsillo-titulo">Bolsillo</h3>
+  <p id="dlg-bolsillo-aviso" class="bolsillo-aviso oculto"></p>
+  <div class="presupuesto" id="dlg-bolsillo-resumen"></div>
+  <div id="dlg-bolsillo-lista" class="detalle-lista"></div>
+  <div class="botones detalle-pie">
+    <button type="button" class="secundario" id="btn-bolsillo-cerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<!-- Punto de partida: se abre al activar «Plata por bolsillos» desde ➕ -->
+<dialog id="dlg-arranque">
+  <h3>Plata por bolsillos: punto de partida</h3>
+  <form method="dialog" id="form-arranque">
+    <p class="sub">Desde hoy, cada gasto que marques como pagado dirá de qué ingreso salió la plata.
+      Para empezar con la cuenta cuadrada, la app necesita saber con cuánto arrancas.</p>
+    <label>¿Cuánta plata tienes hoy, sumando todo?
+      <input type="text" inputmode="numeric" name="en_mano" data-dinero required></label>
+    <p id="arranque-franjas" class="lote-nota"></p>
+    <div id="arranque-cuenta" class="presupuesto"></div>
+    <div id="arranque-pagado-caja" class="oculto">
+      <div class="pago-titulo">¿De dónde salió lo que ya pagaste?</div>
+      <p class="lote-nota">Viene sugerido; cambia el que no sea.</p>
+      <div id="arranque-pagado" class="detalle-lista"></div>
+    </div>
+    <p id="arranque-error" class="lote-resumen" aria-live="polite"></p>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar" id="arranque-ok" disabled>Activar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-deuda">
+  <h3 id="dlg-deuda-titulo">Deuda</h3>
+  <form method="dialog" id="form-deuda">
+    <div class="fila-doble">
+      <label>Año <input type="number" name="anio" required min="2020" max="2100"></label>
+      <label>Estado
+        <select name="estado"><option value="PDT">PDT (pendiente)</option><option value="OK">OK (pagada)</option></select>
+      </label>
+    </div>
+    <label>Acreedor <input name="acreedor" required maxlength="120"></label>
+    <div class="fila-doble">
+      <label>Monto total <input type="text" inputmode="numeric" name="monto_total" data-dinero required></label>
+      <label>Saldo <input type="text" inputmode="numeric" name="saldo" data-dinero required></label>
+    </div>
+    <label>Nota <textarea name="nota" rows="3" style="font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--baseline);border-radius:8px;padding:7px 10px"></textarea></label>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-modulos">
+  <h3>➕ Funcionalidades</h3>
+  <p class="sub">Activa las que uses. Al desactivar no se borra nada:
+    tus datos quedan guardados por si la vuelves a activar.</p>
+  <div id="modulos-lista" class="detalle-lista"></div>
+  <div class="botones">
+    <button type="button" class="secundario" id="modulos-cerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-password">
+  <h3>Cambiar contraseña</h3>
+  <form method="dialog" id="form-password">
+    <label>Contraseña actual <input type="password" name="actual" autocomplete="current-password" required></label>
+    <label>Nueva contraseña <input type="password" name="nueva" autocomplete="new-password" minlength="6" required></label>
+    <p id="password-error" class="auth-error"></p>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar">Guardar</button>
+    </div>
+  </form>
+  <p id="admin-acceso" class="auth-cambio oculto">
+    <a href="#" id="ir-admin">Administrar cuentas de la familia</a>
+  </p>
+</dialog>
+
+<dialog id="dlg-admin">
+  <h3>Cuentas de la familia</h3>
+  <p class="sub">Si alguien olvidó su contraseña, restáblecela: se genera una temporal
+    que debes pasarle. Al entrar, que la cambie por una suya.</p>
+  <div id="admin-lista"></div>
+  <div id="admin-temporal" class="oculto"></div>
+  <div class="botones">
+    <button type="button" class="secundario" id="admin-cerrar">Cerrar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-franja">
+  <h3>Nueva franja</h3>
+  <form method="dialog" id="form-franja">
+    <label>Nombre <input name="nombre" required maxlength="60" placeholder="Ej. Cuenta Nequi, Efectivo…"></label>
+    <label>Monto (opcional) <input type="text" inputmode="numeric" name="monto" data-dinero value="0"></label>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar">Agregar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-parciales">
+  <h3 id="dlg-parciales-titulo">Desglose</h3>
+  <div class="presupuesto" id="dlg-parciales-resumen"></div>
+  <p id="dlg-parciales-aviso" class="bolsillo-aviso oculto"></p>
+  <div id="dlg-parciales-lista" class="detalle-lista"></div>
+  <div class="botones detalle-pie">
+    <button type="button" class="secundario" id="btn-parciales-cerrar">Cerrar</button>
+    <button type="button" class="primario" id="btn-parciales-agregar">+ Agregar gasto</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-parcial">
+  <h3 id="dlg-parcial-titulo">Gasto parcial</h3>
+  <form method="dialog" id="form-parcial">
+    <div class="fila-doble">
+      <label>Fecha <input type="date" name="fecha"></label>
+      <label>Monto <input type="text" inputmode="numeric" name="monto" data-dinero required></label>
+    </div>
+    <label>Concepto (opcional)
+      <input name="concepto" maxlength="120" placeholder="Carne, arroz, transporte…">
+    </label>
+    <!-- solo con «Plata por bolsillos» activa (js/bolsillos.js) -->
+    <label id="parcial-bolsillo" class="oculto">¿De dónde salió la plata?
+      <select name="bolsillo"></select>
+    </label>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-detalle">
+  <h3 id="dlg-detalle-titulo">Detalle</h3>
+  <div id="dlg-detalle-lista" class="detalle-lista"></div>
+  <div class="botones detalle-pie">
+    <span id="dlg-detalle-total" class="detalle-total"></span>
+    <button type="button" class="secundario" id="btn-detalle-cerrar">Cerrar</button>
+    <button type="button" class="primario" id="btn-detalle-agregar">+ Agregar</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-item">
+  <h3 id="dlg-item-titulo">Registro</h3>
+  <form method="dialog" id="form-item">
+    <label>Monto <input type="text" inputmode="numeric" name="monto" data-dinero required></label>
+    <label>Concepto (opcional)
+      <input name="concepto" maxlength="120" placeholder="gasolina, despinche, almuerzo…">
+    </label>
+    <div class="botones">
+      <button class="secundario" value="cancelar">Cancelar</button>
+      <button class="primario" value="guardar">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="festivos.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sesion.js"></script>
+<script src="js/resumen.js"></script>
+<script src="js/movimientos.js"></script>
+<script src="js/masivo.js"></script>
+<script src="js/seleccion.js"></script>
+<script src="js/bolsillos.js"></script>
+<script src="js/deudas.js"></script>
+<script src="js/mensajeria.js"></script>
+<script src="js/extra.js"></script>
+<script src="js/dinero.js"></script>
+<script src="comidas-co.js"></script>
+<script src="js/alimentacion.js"></script>
+<script src="js/init.js"></script>
+</body>
+</html>

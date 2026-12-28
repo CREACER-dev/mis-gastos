@@ -1,0 +1,16 @@
+# Cabeceras de seguridad para TODO lo que sirve Cloudflare.
+#
+# Van aquí y no en el Worker porque el Worker solo intercepta /api/* (ver
+# run_worker_first en wrangler.jsonc); el resto lo sirve directamente el sistema
+# de archivos estáticos, que nunca pasa por nuestro código.
+#
+# La CSP se repite aquí, además del <meta> de index.html, por una razón concreta:
+# la directiva frame-ancestors se IGNORA cuando la CSP viaja en un <meta>. Solo
+# cuenta como cabecera HTTP, y es la que impide que nos metan en un iframe ajeno.
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
